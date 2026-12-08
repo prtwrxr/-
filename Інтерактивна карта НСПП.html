@@ -1,0 +1,2733 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Інтерактивна карта палаців-садиб України (кін. XVIII — пер. пол. XIX ст.)</title>
+  <style>
+    /* ==========================================================================
+       ДИЗАЙН-ТОКЕНИ ТА ТЕМИ (100% OFFLINE CSS)
+       ========================================================================== */
+    :root {
+      --bg-page: #faf7f1;
+      --bg-card: #fffefc;
+      --bg-subtle: #f2ece0;
+      --border-color: #dfd3be;
+      --navy-900: #102138;
+      --navy-800: #1a3252;
+      --navy-700: #25436b;
+      --ochre-500: #b88928;
+      --ochre-400: #d6aa49;
+      --ochre-300: #e8c97a;
+      --text-main: #1e293b;
+      --text-muted: #5b6778;
+      --font-serif: Georgia, 'Times New Roman', serif;
+      --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+
+      /* Кольори карти: стиль "Атлас" */
+      --map-land-outer: #efe8d8;
+      --map-sea: #cfe3f0;
+      --map-sea-stroke: #9abbd0;
+      --map-ukraine-fill: #fcf7eb;
+      --map-ukraine-stroke: #5b4832;
+      --map-river: #6fa3c7;
+      --map-grid: rgba(120, 102, 78, 0.22);
+      --map-region-text: rgba(91, 72, 50, 0.36);
+      --map-city-text: #3b4758;
+      --map-sea-text: #467391;
+    }
+
+    /* Контрастна тема карти для шкільного проєктора */
+    .map-contrast {
+      --map-land-outer: #e2e8f0;
+      --map-sea: #bae6fd;
+      --map-sea-stroke: #0284c7;
+      --map-ukraine-fill: #ffffff;
+      --map-ukraine-stroke: #0f172a;
+      --map-river: #0284c7;
+      --map-grid: rgba(15, 23, 42, 0.16);
+      --map-region-text: rgba(15, 23, 42, 0.30);
+      --map-city-text: #0f172a;
+      --map-sea-text: #0369a1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    /* ==========================================================================
+       ШАПКА (HEADER)
+       ========================================================================== */
+    .app-header {
+      background: var(--navy-900);
+      color: #fffefc;
+      border-bottom: 3px solid var(--ochre-400);
+      padding: 10px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 3px 12px rgba(16, 33, 56, 0.18);
+    }
+
+    .header-inner {
+      max-width: 1680px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(214, 170, 73, 0.18);
+      border: 1px solid rgba(214, 170, 73, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--ochre-300);
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: clamp(16px, 2vw, 22px);
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.2;
+      color: #fffefc;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin: 2px 0 0;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.18s ease, transform 0.12s ease, border-color 0.18s ease;
+      min-height: 38px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-gold {
+      background: var(--ochre-400);
+      color: var(--navy-900);
+    }
+    .btn-gold:hover {
+      background: var(--ochre-300);
+    }
+
+    .btn-danger {
+      background: #dc2626;
+      color: #ffffff;
+    }
+    .btn-danger:hover {
+      background: #b91c1c;
+    }
+
+    .btn-navy-outline {
+      background: var(--navy-800);
+      color: #fffefc;
+      border-color: rgba(255, 254, 252, 0.22);
+    }
+    .btn-navy-outline:hover {
+      background: var(--navy-700);
+    }
+
+    .btn-light {
+      background: var(--bg-card);
+      color: var(--navy-900);
+      border-color: var(--border-color);
+    }
+    .btn-light:hover {
+      background: var(--bg-subtle);
+    }
+
+    .btn-navy {
+      background: var(--navy-800);
+      color: #fffefc;
+    }
+    .btn-navy:hover {
+      background: var(--navy-700);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ==========================================================================
+       ПАНЕЛЬ РЕЖИМУ «ЕКСКУРСІЯ ДЛЯ ЗАХИСТУ»
+       ========================================================================== */
+    .tour-bar {
+      display: none;
+      background: var(--navy-800);
+      color: #fffefc;
+      border-bottom: 1px solid rgba(214, 170, 73, 0.55);
+      padding: 10px 16px;
+    }
+    .tour-bar.is-open {
+      display: block;
+    }
+    .tour-inner {
+      max-width: 1680px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+    }
+    .tour-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tour-badge {
+      background: var(--ochre-400);
+      color: var(--navy-900);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .tour-counter {
+      font-weight: 700;
+      color: var(--ochre-300);
+      font-size: 14px;
+    }
+    .tour-name {
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .tour-progress-wrap {
+      flex: 1;
+      min-width: 140px;
+      max-width: 280px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tour-track {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+    .tour-fill {
+      height: 100%;
+      background: var(--ochre-400);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    .tour-hint {
+      font-size: 11px;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    .tour-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       ПАНЕЛЬ ФІЛЬТРІВ (КОМПАКТНА НА DESKTOP, РОЗКЛАДНА НА MOBILE)
+       ========================================================================== */
+    .filters-wrapper {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 10px 16px;
+    }
+
+    .filters-inner {
+      max-width: 1680px;
+      margin: 0 auto;
+    }
+
+    .mobile-filter-toggle {
+      display: none;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      color: var(--navy-900);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .filter-badge-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--navy-800);
+      color: #fffefc;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .filters-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .filters-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 1 240px;
+      min-width: 200px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 9px 34px 9px 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .search-box input:focus {
+      border-color: var(--navy-700);
+      box-shadow: 0 0 0 3px rgba(37, 67, 107, 0.14);
+      background: #ffffff;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      pointer-events: none;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: #64748b;
+      font-size: 14px;
+      cursor: pointer;
+      padding: 4px;
+      display: none;
+    }
+    .search-clear.visible {
+      display: block;
+    }
+
+    .select-control {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      min-height: 38px;
+    }
+
+    .status-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      min-height: 32px;
+    }
+
+    .chip:hover {
+      background: var(--bg-subtle);
+    }
+
+    .chip.active {
+      background: var(--navy-900);
+      color: #fffefc;
+      border-color: var(--navy-900);
+    }
+
+    .chip-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .stats-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border-color);
+    }
+
+    .stats-counter {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy-900);
+      white-space: nowrap;
+    }
+
+    .stats-bar {
+      flex: 1;
+      min-width: 160px;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+    }
+
+    .stats-seg {
+      height: 100%;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: filter 0.15s ease;
+      border-right: 1px solid rgba(255, 255, 255, 0.45);
+    }
+    .stats-seg:last-child {
+      border-right: none;
+    }
+    .stats-seg:hover {
+      filter: brightness(1.12);
+    }
+
+    .btn-link-reset {
+      border: none;
+      background: none;
+      color: var(--ochre-500);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 4px 2px;
+    }
+    .btn-link-reset:disabled {
+      opacity: 0.35;
+      cursor: default;
+      text-decoration: none;
+    }
+
+    /* ==========================================================================
+       ОСНОВНА СІТКА: КАРТА (ЗЛІВА ~62%) + ДЕТАЛЬНА КАРТКА І СПИСОК (ПРАВОРУЧ)
+       ========================================================================== */
+    .workspace {
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.62fr) minmax(350px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* Контейнер інтерактивної SVG-карти */
+    .map-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(16, 33, 56, 0.08);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 76px;
+    }
+
+    .map-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .map-toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .zoom-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: var(--navy-900);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .zoom-btn:hover {
+      background: var(--bg-page);
+    }
+
+    .theme-switch {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+    }
+    .theme-switch button {
+      border: none;
+      background: transparent;
+      color: var(--navy-900);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .theme-switch button.active {
+      background: var(--navy-800);
+      color: #fffefc;
+    }
+
+    .map-viewport {
+      position: relative;
+      width: 100%;
+      height: clamp(460px, 66vh, 680px);
+      background: var(--map-land-outer);
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+
+    .map-viewport.is-dragging {
+      cursor: grabbing;
+    }
+
+    #ukraine-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Підказка (tooltip) при наведенні на маркер */
+    .map-tooltip {
+      position: absolute;
+      z-index: 20;
+      pointer-events: none;
+      background: var(--navy-900);
+      color: #fffefc;
+      border: 1px solid var(--ochre-400);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 12px;
+      box-shadow: 0 8px 20px rgba(16, 33, 56, 0.35);
+      max-width: 240px;
+      opacity: 0;
+      transform: translate(-50%, -115%);
+      transition: opacity 0.14s ease;
+    }
+    .map-tooltip.visible {
+      opacity: 1;
+    }
+    .map-tooltip-title {
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .map-tooltip-sub {
+      color: var(--ochre-300);
+      font-size: 11px;
+      margin-top: 2px;
+    }
+
+    /* Інтерактивна легенда під картою */
+    .map-legend {
+      padding: 10px 14px;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+    }
+    .legend-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .legend-item:hover {
+      border-color: var(--border-color);
+      background: var(--bg-subtle);
+    }
+    .legend-item.active {
+      background: var(--navy-900);
+      color: #fffefc;
+    }
+    .legend-count {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: rgba(16, 33, 56, 0.08);
+    }
+    .legend-item.active .legend-count {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Анімація пульсації активного маркера в SVG */
+    @keyframes svgPulse {
+      0% {
+        r: 10;
+        opacity: 0.85;
+      }
+      100% {
+        r: 25;
+        opacity: 0;
+      }
+    }
+    .marker-pulse-ring {
+      animation: svgPulse 1.8s ease-out infinite;
+    }
+    .palace-marker {
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       ПРАВА КОЛОНКА: ДЕТАЛЬНА КАРТКА ПАЛАЦУ + ШВИДКИЙ СПИСОК
+       ========================================================================== */
+    .side-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .detail-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(16, 33, 56, 0.08);
+    }
+
+    .detail-header {
+      background: var(--navy-900);
+      color: #fffefc;
+      padding: 16px 18px;
+      border-bottom: 3px solid var(--ochre-400);
+    }
+
+    .detail-meta-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .detail-index {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(214, 170, 73, 0.22);
+      color: var(--ochre-300);
+      border: 1px solid rgba(214, 170, 73, 0.45);
+    }
+
+    .detail-region {
+      font-size: 11.5px;
+      color: #cbd5e1;
+    }
+
+    .detail-title {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.25;
+      color: #ffffff;
+    }
+
+    .detail-location {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .detail-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .period-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      color: var(--navy-900);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .info-box {
+      background: var(--bg-page);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 9px 11px;
+    }
+
+    .info-box.full {
+      grid-column: 1 / -1;
+    }
+
+    .info-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .info-value {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--navy-900);
+      margin-top: 2px;
+    }
+
+    .detail-section-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--navy-800);
+      margin: 0 0 5px;
+    }
+
+    .detail-text {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text-main);
+      background: #ffffff;
+      border: 1px solid var(--bg-subtle);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .detail-nav {
+      display: flex;
+      gap: 8px;
+      padding: 12px 18px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border-color);
+    }
+    .detail-nav .btn {
+      flex: 1;
+    }
+
+    /* Швидкий список палаців */
+    .list-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(16, 33, 56, 0.06);
+    }
+
+    .list-header {
+      padding: 12px 16px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .list-header h3 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 16px;
+      color: var(--navy-900);
+    }
+
+    .palace-list {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .palace-item {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .palace-item:hover {
+      background: var(--bg-page);
+      border-color: var(--ochre-400);
+    }
+
+    .palace-item.active {
+      background: var(--navy-900);
+      color: #fffefc;
+      border-color: var(--ochre-400);
+    }
+
+    .palace-item-title {
+      font-family: var(--font-serif);
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--navy-900);
+    }
+    .palace-item.active .palace-item-title {
+      color: #ffffff;
+    }
+
+    .palace-item-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .palace-item.active .palace-item-sub {
+      color: #cbd5e1;
+    }
+
+    .palace-item-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       МОДАЛЬНІ ВІКНА (СЛОВНИЧОК СТИЛІВ, МІНІ-ВІКТОРИНА)
+       ========================================================================== */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(16, 33, 56, 0.62);
+      padding: 16px;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+    .modal-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 640px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(16, 33, 56, 0.35);
+    }
+    .modal-head {
+      background: var(--navy-900);
+      color: #fffefc;
+      padding: 16px 20px;
+      border-bottom: 3px solid var(--ochre-400);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-head h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 20px;
+    }
+    .modal-head p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .modal-close {
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .modal-close:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .glossary-card {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .glossary-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .glossary-term {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 17px;
+      color: var(--navy-900);
+    }
+    .glossary-period {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--ochre-500);
+    }
+    .glossary-examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--bg-subtle);
+    }
+    .glossary-jump {
+      border: 1px solid var(--border-color);
+      background: var(--bg-page);
+      color: var(--navy-800);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .glossary-jump:hover {
+      background: var(--navy-800);
+      color: #fffefc;
+    }
+
+    /* Вікторина */
+    .quiz-option {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.15s ease;
+    }
+    .quiz-option:hover:not(:disabled) {
+      background: var(--bg-page);
+      border-color: var(--ochre-400);
+    }
+    .quiz-option.correct {
+      background: #f0fdf4;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+    .quiz-option.wrong {
+      background: #fef2f2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+    .quiz-letter {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--bg-subtle);
+      color: var(--navy-900);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .quiz-explain {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* ==========================================================================
+       ПОВНА АДАПТИВНІСТЬ (< 960px — ПЛАНШЕТИ ТА СМАРТФОНИ)
+       ========================================================================== */
+    @media (max-width: 959px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 10px 12px 24px;
+        gap: 12px;
+      }
+
+      .map-card {
+        position: static;
+      }
+
+      .map-viewport {
+        min-height: 360px;
+        height: 48vh;
+      }
+
+      .mobile-filter-toggle {
+        display: flex;
+      }
+
+      .filters-body {
+        display: none;
+        margin-top: 10px;
+      }
+
+      .filters-body.is-open {
+        display: flex;
+      }
+
+      .palace-list {
+        max-height: 320px;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .app-header {
+        padding: 10px 12px;
+      }
+      .btn {
+        padding: 8px 11px;
+        font-size: 12px;
+      }
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+      .detail-title {
+        font-size: 19px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== ШАПКА ДОДАТКУ ==================== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3L2 9h20L12 3z" />
+            <path d="M4 10h16M6 10v8M10 10v8M14 10v8M18 10v8M3 18h18M2 21h20" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Палаци-садиби України: архітектура XVIII — першої половини XIX століття</h1>
+          <p class="brand-sub">інтерактивна карта для шкільного проєкту</p>
+        </div>
+      </div>
+
+      <nav class="header-actions" aria-label="Інструменти проєкту">
+        <button id="btn-tour" type="button" class="btn btn-gold">
+          ▶ Екскурсія для захисту
+        </button>
+        <button id="btn-glossary" type="button" class="btn btn-navy-outline">
+          Словничок стилів
+        </button>
+        <button id="btn-quiz" type="button" class="btn btn-navy-outline">
+          Міні-вікторина
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== ПАНЕЛЬ РЕЖИМУ «ЕКСКУРСІЯ» ==================== -->
+  <div id="tour-bar" class="tour-bar" aria-live="polite">
+    <div class="tour-inner">
+      <div class="tour-info">
+        <span class="tour-badge">Екскурсія</span>
+        <span id="tour-counter" class="tour-counter">1 / 12</span>
+        <span id="tour-name" class="tour-name">Палац Кирила Розумовського</span>
+      </div>
+      <div class="tour-progress-wrap">
+        <div class="tour-track">
+          <div id="tour-fill" class="tour-fill" style="width: 8.33%;"></div>
+        </div>
+        <span class="tour-hint">Клавіші ← / →</span>
+      </div>
+      <div class="tour-controls">
+        <button id="tour-prev" type="button" class="btn btn-navy-outline">← Назад</button>
+        <button id="tour-next" type="button" class="btn btn-gold">Далі →</button>
+        <button id="tour-exit" type="button" class="btn btn-navy-outline">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ПАНЕЛЬ ФІЛЬТРІВ І ПОШУКУ ==================== -->
+  <section class="filters-wrapper" aria-label="Фільтри та пошук">
+    <div class="filters-inner">
+      <button id="mobile-filter-toggle" type="button" class="mobile-filter-toggle" aria-expanded="false">
+        <span>Фільтри та пошук</span>
+        <span style="display:flex;align-items:center;gap:8px;">
+          <span id="active-filter-count" class="filter-badge-count">0</span>
+          <span id="mobile-filter-arrow">▼</span>
+        </span>
+      </button>
+
+      <div id="filters-body" class="filters-body">
+        <div class="filters-row">
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input id="search-input" type="text" placeholder="Пошук: назва, місто, архітектор, стиль..." />
+            <button id="search-clear" type="button" class="search-clear" title="Очистити">✕</button>
+          </div>
+
+          <select id="filter-period" class="select-control" aria-label="Період побудови">
+            <option value="all">Усі періоди</option>
+            <option value="Кінець XVIII ст.">Кінець XVIII ст.</option>
+            <option value="Перша половина XIX ст.">Перша половина XIX ст.</option>
+          </select>
+
+          <select id="filter-region" class="select-control" aria-label="Історичний регіон">
+            <option value="all">Усі регіони</option>
+            <option value="Лівобережжя та Слобожанщина">Лівобережжя та Слобожанщина</option>
+            <option value="Поділля та Волинь">Поділля та Волинь</option>
+            <option value="Правобережжя">Правобережжя</option>
+            <option value="Південь та Крим">Південь та Крим</option>
+          </select>
+        </div>
+
+        <div id="status-chips" class="status-chips" role="group" aria-label="Фільтр за станом збереження">
+          <!-- Генерується через JS -->
+        </div>
+
+        <div class="stats-strip">
+          <span id="results-counter" class="stats-counter">Показано 12 із 12</span>
+          <div id="stats-bar" class="stats-bar" role="group" aria-label="Розподіл за станом збереження">
+            <!-- Сегменти генеруються через JS -->
+          </div>
+          <button id="btn-reset-filters" type="button" class="btn-link-reset" disabled>Скинути фільтри</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ОСНОВНА РОБОЧА ОБЛАСТЬ ==================== -->
+  <main class="workspace">
+    <!-- ЛІВА ЧАСТИНА: АВТОНОМНА SVG-КАРТА УКРАЇНИ -->
+    <section id="map-card" class="map-card" aria-label="Інтерактивна векторна карта України">
+      <div class="map-toolbar">
+        <div class="map-toolbar-group">
+          <button id="btn-zoom-in" type="button" class="zoom-btn" title="Наблизити">+</button>
+          <button id="btn-zoom-out" type="button" class="zoom-btn" title="Віддалити">−</button>
+          <button id="btn-reset-view" type="button" class="btn btn-light" style="min-height:34px;padding:6px 11px;font-size:12px;">
+            Скинути вигляд
+          </button>
+        </div>
+
+        <div class="map-toolbar-group">
+          <div class="theme-switch" role="group" aria-label="Стиль карти">
+            <button id="btn-theme-atlas" type="button" class="active">Атлас</button>
+            <button id="btn-theme-contrast" type="button">Контрастний</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="map-viewport" class="map-viewport">
+        <svg id="ukraine-svg" viewBox="0 0 1000 680" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Карта України з 12 палацами-садибами">
+          <defs>
+            <filter id="ukraineShadow" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#102138" flood-opacity="0.18" />
+            </filter>
+          </defs>
+          <!-- Динамічно згенеровані шари карти (моря, гратикула, кордон, річки, міста, маркери) -->
+          <g id="map-camera">
+            <g id="layer-seas"></g>
+            <g id="layer-grid"></g>
+            <g id="layer-ukraine"></g>
+            <g id="layer-rivers"></g>
+            <g id="layer-regions"></g>
+            <g id="layer-cities"></g>
+            <g id="layer-markers"></g>
+          </g>
+          <!-- Нерухомі елементи оформлення атласу: роза вітрів та масштабна лінійка -->
+          <g id="layer-decor"></g>
+        </svg>
+
+        <!-- Спливаюча підказка при наведенні на маркер -->
+        <div id="map-tooltip" class="map-tooltip" role="tooltip">
+          <div id="tooltip-title" class="map-tooltip-title"></div>
+          <div id="tooltip-sub" class="map-tooltip-sub"></div>
+        </div>
+      </div>
+
+      <!-- Інтерактивна легенда -->
+      <div id="map-legend" class="map-legend" aria-label="Легенда станів">
+        <!-- Генерується через JS -->
+      </div>
+    </section>
+
+    <!-- ПРАВА ЧАСТИНА: ДЕТАЛЬНА КАРТКА ПАЛАЦУ ТА ШВИДКИЙ СПИСОК -->
+    <aside class="side-column">
+      <article class="detail-card" aria-live="polite">
+        <div class="detail-header">
+          <div class="detail-meta-top">
+            <span id="detail-index" class="detail-index">№1 із 12</span>
+            <span id="detail-region" class="detail-region">Лівобережжя та Слобожанщина</span>
+          </div>
+          <h2 id="detail-name" class="detail-title">Палац Кирила Розумовського</h2>
+          <p id="detail-location" class="detail-location">📍 <span>м. Батурин, Чернігівська обл.</span></p>
+        </div>
+
+        <div class="detail-body">
+          <div class="badges-row">
+            <span id="detail-status" class="status-pill">Відреставровано</span>
+            <span id="detail-period" class="period-pill">Кінець XVIII ст.</span>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-box">
+              <div class="info-label">Роки побудови</div>
+              <div id="detail-years" class="info-value">1799–1803</div>
+            </div>
+            <div class="info-box">
+              <div class="info-label">Архітектурний стиль</div>
+              <div id="detail-style" class="info-value">Палладіанський класицизм</div>
+            </div>
+            <div class="info-box full">
+              <div class="info-label">Архітектор / засновник</div>
+              <div id="detail-architect" class="info-value">Чарльз Камерон</div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="detail-section-title">Виникнення та історія</h3>
+            <p id="detail-origin" class="detail-text"></p>
+          </div>
+
+          <div>
+            <h3 class="detail-section-title">Поточний стан</h3>
+            <p id="detail-current" class="detail-text"></p>
+          </div>
+        </div>
+
+        <div class="detail-nav">
+          <button id="detail-prev" type="button" class="btn btn-light">← Попередній</button>
+          <button id="detail-next" type="button" class="btn btn-navy">Наступний →</button>
+        </div>
+      </article>
+
+      <section class="list-card" aria-label="Список палаців-садиб">
+        <div class="list-header">
+          <h3>Швидкий список пам’яток</h3>
+          <span id="list-count" style="font-size:12px;font-weight:700;color:var(--text-muted);">12 об’єктів</span>
+        </div>
+        <div id="palace-list" class="palace-list">
+          <!-- Генерується через JS -->
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- ==================== МОДАЛЬНЕ ВІКНО: СЛОВНИЧОК СТИЛІВ ==================== -->
+  <div id="modal-glossary" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2 id="glossary-title">Словничок архітектурних стилів</h2>
+          <p>5 ключових стилів доби з переходом до прикладів на карті</p>
+        </div>
+        <button type="button" class="modal-close" data-close="modal-glossary" aria-label="Закрити">✕</button>
+      </div>
+      <div id="glossary-body" class="modal-body">
+        <!-- Генерується через JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛЬНЕ ВІКНО: МІНІ-ВІКТОРИНА ==================== -->
+  <div id="modal-quiz" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quiz-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2 id="quiz-title">Міні-вікторина для класу</h2>
+          <p>6 запитань із поясненнями та оцінкою за 12-бальною шкалою</p>
+        </div>
+        <button type="button" class="modal-close" data-close="modal-quiz" aria-label="Закрити">✕</button>
+      </div>
+      <div id="quiz-body" class="modal-body">
+        <!-- Генерується через JS -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. МАТЕМАТИЧНА ПРОЄКЦІЯ КАРТИ УКРАЇНИ (COS(48.5°) КОРЕКЦІЯ)
+         ======================================================================== */
+      const SVG_W = 1000;
+      const SVG_H = 680;
+      const CENTER_LON = 31.2;
+      const CENTER_LAT = 48.35;
+      const SCALE_LAT = 68; // пікселів на 1° широти
+      const SCALE_LON = SCALE_LAT * Math.cos((48.5 * Math.PI) / 180);
+
+      /**
+       * Єдина функція проєкції географічних координат [lon, lat] -> [x, y] у SVG.
+       * Використовується для кордону України, морів, річок, міст та всіх 12 маркерів.
+       */
+      function project(lon, lat) {
+        const x = SVG_W / 2 + (lon - CENTER_LON) * SCALE_LON;
+        const y = SVG_H / 2 - (lat - CENTER_LAT) * SCALE_LAT;
+        return [Number(x.toFixed(2)), Number(y.toFixed(2))];
+      }
+
+      function coordsToPath(coords, close = false) {
+        if (!coords.length) return '';
+        const parts = coords.map((pt, i) => {
+          const [x, y] = project(pt[0], pt[1]);
+          return `${i === 0 ? 'M' : 'L'}${x},${y}`;
+        });
+        return close ? parts.join(' ') + ' Z' : parts.join(' ');
+      }
+
+      /* Контур України у міжнародно визнаних кордонах (включно з АР Крим) */
+      const UKRAINE_BORDER = [
+        [23.62,51.51],[24.20,51.90],[25.30,51.95],[26.50,51.85],[27.50,51.60],[28.40,51.50],
+        [29.20,51.40],[30.15,51.50],[30.65,51.30],[30.65,51.95],[31.20,52.10],[31.78,52.11],
+        [32.40,52.37],[33.20,52.35],[34.10,52.10],[34.40,51.60],[35.20,51.10],[35.50,50.45],
+        [36.60,50.30],[37.60,50.40],[38.50,50.00],[39.50,49.90],[40.22,49.25],[39.95,48.60],
+        [39.65,48.20],[39.10,47.90],[38.75,47.80],[38.23,47.12],[37.55,47.08],[36.80,46.75],
+        [35.65,46.60],[35.20,46.30],[34.85,46.15],[35.40,45.30],[36.10,45.45],[36.60,45.35],
+        [36.40,45.05],[35.40,45.02],[34.95,44.83],[34.40,44.65],[34.16,44.49],[33.74,44.38],
+        [33.50,44.60],[33.36,45.18],[32.50,45.35],[33.15,45.80],[33.65,46.15],[32.90,46.08],
+        [31.90,46.20],[31.50,46.55],[31.95,46.90],[31.40,46.62],[30.75,46.48],[30.50,46.10],
+        [29.95,45.80],[29.65,45.45],[29.65,45.22],[28.80,45.35],[28.22,45.45],[28.45,45.80],
+        [28.95,45.95],[29.10,46.30],[29.95,46.45],[30.10,46.60],[29.75,47.00],[29.20,47.65],
+        [28.60,48.10],[27.60,48.45],[26.65,48.25],[26.15,48.05],[25.30,47.75],[24.75,47.75],
+        [24.20,47.95],[23.40,48.00],[22.85,48.10],[22.14,48.42],[22.35,48.95],[22.70,49.05],
+        [22.75,49.55],[23.15,50.00],[23.90,50.55],[24.05,50.95]
+      ];
+
+      /* Акваторія Чорного та Азовського морів (південна частина полотна) */
+      const SEA_POLYGON = [
+        [27.8, 43.2], [41.5, 43.2], [41.5, 47.4], [38.9, 47.25], [38.23, 47.12],
+        [37.55, 47.08], [36.80, 46.75], [35.65, 46.60], [35.20, 46.30], [34.85, 46.15],
+        [33.65, 46.15], [32.90, 46.08], [31.90, 46.20], [31.50, 46.55], [31.40, 46.62],
+        [30.75, 46.48], [30.50, 46.10], [29.95, 45.80], [29.65, 45.45], [29.65, 45.22],
+        [28.6, 44.5], [27.8, 43.8]
+      ];
+
+      /* Основні річки України */
+      const RIVERS = [
+        {
+          name: 'Дніпро',
+          width: 2.3,
+          coords: [
+            [30.65,51.45],[30.52,50.45],[31.45,49.75],[32.05,49.45],[33.40,49.05],
+            [34.60,48.55],[35.05,48.46],[35.15,47.82],[34.30,47.55],[33.35,46.80],[32.60,46.62],[32.25,46.52]
+          ]
+        },
+        {
+          name: 'Десна',
+          width: 1.5,
+          coords: [[33.40,52.20],[32.85,51.60],[31.30,51.48],[30.70,50.85],[30.55,50.56]]
+        },
+        {
+          name: 'Південний Буг',
+          width: 1.5,
+          coords: [[26.98,49.42],[28.47,49.23],[29.05,48.75],[30.85,48.05],[31.98,46.97],[31.90,46.65]]
+        },
+        {
+          name: 'Дністер',
+          width: 1.6,
+          coords: [[23.20,49.55],[24.70,49.12],[25.80,48.65],[27.30,48.55],[28.50,48.18],[29.40,47.35],[30.25,46.30]]
+        },
+        {
+          name: 'Сіверський Донець',
+          width: 1.5,
+          coords: [[36.85,50.25],[36.90,49.60],[37.30,49.18],[38.45,48.92],[39.65,48.65]]
+        }
+      ];
+
+      /* Історичні регіони (підписи на карті) */
+      const REGION_LABELS = [
+        { text: 'ВОЛИНЬ', lon: 25.4, lat: 50.85 },
+        { text: 'ПОДІЛЛЯ', lon: 27.6, lat: 49.05 },
+        { text: 'ПРАВОБЕРЕЖЖЯ', lon: 30.2, lat: 49.55 },
+        { text: 'ЛІВОБЕРЕЖЖЯ', lon: 33.4, lat: 50.45 },
+        { text: 'СЛОБОЖАНЩИНА', lon: 36.6, lat: 49.75 },
+        { text: 'ПІВДЕНЬ', lon: 32.8, lat: 47.45 },
+        { text: 'КРИМ', lon: 34.25, lat: 45.28 }
+      ];
+
+      /* Ключові міста-орієнтири */
+      const CITIES = [
+        { name: 'Київ', lon: 30.5234, lat: 50.4501, capital: true, dx: 8, dy: -6 },
+        { name: 'Львів', lon: 24.0297, lat: 49.8397, capital: false, dx: 7, dy: 4 },
+        { name: 'Харків', lon: 36.2304, lat: 49.9935, capital: false, dx: 7, dy: -5 },
+        { name: 'Дніпро', lon: 35.0462, lat: 48.4647, capital: false, dx: 7, dy: 4 },
+        { name: 'Сімферополь', lon: 34.1024, lat: 44.9521, capital: false, dx: 7, dy: 4 }
+      ];
+
+      /* ========================================================================
+         2. ДАНІ СТАТУСІВ, 12 ПАЛАЦІВ-САДИБ, СЛОВНИЧКА ТА ВІКТОРИНИ
+         ======================================================================== */
+      const STATUS_CONFIG = {
+        'Відреставровано': { color: '#15803d' },
+        'Діючий музей / заповідник': { color: '#1d4ed8' },
+        'Потребує реставрації': { color: '#d97706' },
+        'Аварійний / пошкоджено війною': { color: '#dc2626' },
+        'Тимчасово окупована територія': { color: '#7e22ce' }
+      };
+      const STATUS_ORDER = Object.keys(STATUS_CONFIG);
+
+      const PALACES = [
+        {
+          id: 1,
+          name: 'Палац Кирила Розумовського',
+          location: 'м. Батурин, Чернігівська обл.',
+          region: 'Лівобережжя та Слобожанщина',
+          lat: 51.3397, lon: 32.8936,
+          period: 'Кінець XVIII ст.',
+          years: '1799–1803',
+          style: 'Палладіанський класицизм',
+          architect: 'Чарльз Камерон (для гетьмана К. Розумовського)',
+          status: 'Відреставровано',
+          origin: 'Зведений як парадна резиденція останнього гетьмана України Кирила Розумовського; єдина збережена в Україні робота шотландського архітектора Ч. Камерона.',
+          currentState: 'Капітально відреставрований у 2003–2009 рр. Діє як головний музейний об’єкт Національного заповідника «Гетьманська столиця» у зразковому стані.'
+        },
+        {
+          id: 2,
+          name: 'Палац Тарновських у Качанівці',
+          location: 'с-ще Качанівка, Чернігівська обл.',
+          region: 'Лівобережжя та Слобожанщина',
+          lat: 50.8364, lon: 32.6553,
+          period: 'Кінець XVIII ст.',
+          years: '1770-ті — 1820-ті',
+          style: 'Класицизм',
+          architect: 'Карл Бланк, Максим Мосцепанов (для П. Румянцева та Тарновських)',
+          status: 'Діючий музей / заповідник',
+          origin: 'Закладений у 1770-х рр. і розбудований меценатами Тарновськими як культурний осередок, де гостювали Т. Шевченко, М. Гоголь, М. Глінка, І. Рєпін.',
+          currentState: 'Національний історико-культурний заповідник «Качанівка». Ансамбль і парк збережені та відкриті для відвідувачів; окремі елементи потребують планової реставрації.'
+        },
+        {
+          id: 3,
+          name: 'Палац Ґалаґанів у Сокиринцях',
+          location: 'с. Сокиринці, Чернігівська обл.',
+          region: 'Лівобережжя та Слобожанщина',
+          lat: 50.6978, lon: 32.7858,
+          period: 'Перша половина XIX ст.',
+          years: '1823–1829',
+          style: 'Ампір',
+          architect: 'Павло Дубровський (для Павла Ґалаґана)',
+          status: 'Потребує реставрації',
+          origin: 'Величний мурований палац на 60 кімнат із пейзажним парком площею понад 400 га, де діяв кріпацький театр і хор.',
+          currentState: 'У будівлі розміщено Сокиринський професійний аграрний ліцей. Стіни збережено, проте нецільове використання гальмує фахову реставрацію.'
+        },
+        {
+          id: 4,
+          name: 'Палац Шидловських у Старому Мерчику',
+          location: 'с-ще Старий Мерчик, Харківська обл.',
+          region: 'Лівобережжя та Слобожанщина',
+          lat: 49.9825, lon: 35.7581,
+          period: 'Кінець XVIII ст.',
+          years: '1776–1778',
+          style: 'Ранній класицизм',
+          architect: 'Петро Ярославський (імовірно; для Григорія Шидловського)',
+          status: 'Аварійний / пошкоджено війною',
+          origin: 'Найдавніший класицистичний палац Слобожанщини, центр великого маєтку зі ставками, церквою та службовими флігелями.',
+          currentState: 'Аварійний стан (руїна). Після закриття технікуму будівля спорожніла, а у 2018 р. зазнала масштабної пожежі; потребує термінової консервації.'
+        },
+        {
+          id: 5,
+          name: 'Палац Потоцьких у Тульчині',
+          location: 'м. Тульчин, Вінницька обл.',
+          region: 'Поділля та Волинь',
+          lat: 48.6744, lon: 28.8469,
+          period: 'Кінець XVIII ст.',
+          years: '1782–1820-ті',
+          style: 'Класицизм',
+          architect: 'Жозеф Лакруа (для графа Станіслава Щенсного Потоцького)',
+          status: 'Потребує реставрації',
+          origin: 'Монументальний «Подільський Версаль» із театром, бібліотекою, картинною галереєю та ландшафтним парком «Хороше».',
+          currentState: 'Працює Тульчинський фаховий коледж культури, проводяться фестивалі. Фасади та інтер’єри потребують комплексної реставрації.'
+        },
+        {
+          id: 6,
+          name: 'Палац Грохольських у Вороновиці',
+          location: 'с-ще Вороновиця, Вінницька обл.',
+          region: 'Поділля та Волинь',
+          lat: 49.1108, lon: 28.6817,
+          period: 'Кінець XVIII ст.',
+          years: '1770–1777',
+          style: 'Ранній класицизм',
+          architect: 'Доменіко Мерліні (приписують; для Ф. К. Грохольського)',
+          status: 'Потребує реставрації',
+          origin: 'Споруджений за типом італійської заміської вілли; у XIX ст. тут жив і проводив досліди з літальними апаратами Олександр Можайський.',
+          currentState: 'Діє музей історії авіації та космонавтики. Будівля збережена, проте фасади й ліпні інтер’єри потребують оновлення.'
+        },
+        {
+          id: 7,
+          name: 'Палац Чечелів у Самчиках',
+          location: 'с. Самчики, Хмельницька обл.',
+          region: 'Поділля та Волинь',
+          lat: 49.7586, lon: 27.3867,
+          period: 'Перша половина XIX ст.',
+          years: '1790-ті — поч. XIX ст.',
+          style: 'Ампір, класицизм',
+          architect: 'Якуб Кубицький (приписують; для Петра Чечеля), садівник Д. Міклер',
+          status: 'Відреставровано',
+          origin: 'Шедевр садибного ампіру з унікальними автентичними інтер’єрами: Римською, Круглою, Блакитною та Японською залами.',
+          currentState: 'Державний історико-культурний заповідник «Самчики». Один із найкраще збережених палацово-паркових ансамблів України.'
+        },
+        {
+          id: 8,
+          name: 'Палац Орловських у Маліївцях',
+          location: 'с. Маліївці, Хмельницька обл.',
+          region: 'Поділля та Волинь',
+          lat: 48.9942, lon: 26.9933,
+          period: 'Кінець XVIII ст.',
+          years: '1788',
+          style: 'Класицизм',
+          architect: 'Доменіко Мерліні (приписують; для Яна Онуфрія Орловського)',
+          status: 'Діючий музей / заповідник',
+          origin: 'Кам’яний палац серед скелястого подільського парку зі штучним 18-метровим водоспадом і печерним гротом.',
+          currentState: 'Із 2021 року працює як Малієвецький обласний історико-культурний музей. Споруда збережена, активно триває відновлення.'
+        },
+        {
+          id: 9,
+          name: 'Вишнівецький палац',
+          location: 'с-ще Вишнівець, Тернопільська обл.',
+          region: 'Поділля та Волинь',
+          lat: 49.9006, lon: 25.7381,
+          period: 'Кінець XVIII ст.',
+          years: '1720–1780-ті',
+          style: 'Пізнє бароко та класицизм',
+          architect: 'Якуб Бланже Депре (для князів Вишневецьких і Мнішеків)',
+          status: 'Діючий музей / заповідник',
+          origin: 'Родове гніздо князів Вишневецьких, перебудоване наприкінці XVIII ст. у розкішний класицистичний палац із Дзеркальною залою.',
+          currentState: 'Входить до Національного заповідника «Замки Тернопілля». Відкритий для відвідувачів, тривають реставраційні роботи в парку й залах.'
+        },
+        {
+          id: 10,
+          name: 'Палац Лопухіних-Демидових',
+          location: 'м. Корсунь-Шевченківський, Черкаська обл.',
+          region: 'Правобережжя',
+          lat: 49.4242, lon: 31.2614,
+          period: 'Перша половина XIX ст.',
+          years: '1782–1789 (перебудова 1835–1840-х)',
+          style: 'Рання неоготика, романтизм',
+          architect: 'Ян Генрік Мюнц, Йоганн Ліндсей (для С. Понятовського та Лопухіних)',
+          status: 'Діючий музей / заповідник',
+          origin: 'Розташований на гранітних островах річки Рось; поєднує елементи неоготики, класицизму та ландшафтного парку площею 100 га.',
+          currentState: 'Корсунь-Шевченківський державний історико-культурний заповідник у доброму стані, відкритий для екскурсій.'
+        },
+        {
+          id: 11,
+          name: 'Воронцовський палац в Одесі',
+          location: 'м. Одеса, Одеська обл.',
+          region: 'Південь та Крим',
+          lat: 46.4894, lon: 30.7383,
+          period: 'Перша половина XIX ст.',
+          years: '1826–1828',
+          style: 'Ампір',
+          architect: 'Франческо Боффо (для М. Воронцова)',
+          status: 'Аварійний / пошкоджено війною',
+          origin: 'Класицистична приморська резиденція з колонадою-бельведером над Одеською затокою.',
+          currentState: 'Пошкоджений 8 травня 2022 р. внаслідок російського ракетного удару по Одеському порту (вибито вікна й двері, ушкоджено фасади). Наразі законсервований.'
+        },
+        {
+          id: 12,
+          name: 'Воронцовський палац в Алупці',
+          location: 'м. Алупка, АР Крим',
+          region: 'Південь та Крим',
+          lat: 44.4197, lon: 34.0556,
+          period: 'Перша половина XIX ст.',
+          years: '1828–1848',
+          style: 'Неоготика (Тюдор) та неомавританський стиль',
+          architect: 'Едвард Блор, Вільям Гант (для М. Воронцова)',
+          status: 'Тимчасово окупована територія',
+          origin: 'Південна резиденція з кримського діабазу, що поєднує англійську неоготику з півночі та східні мотиви з півдня.',
+          currentState: 'Пам’ятка національного значення України на тимчасово окупованій території АР Крим; зафіксовано ризики нефахових ремонтних втручань.'
+        }
+      ];
+
+      const GLOSSARY = [
+        {
+          term: 'Класицизм',
+          period: 'Друга пол. XVIII — поч. XIX ст.',
+          desc: 'Стиль, що орієнтувався на античну Грецію та Рим: чітка симетрія, трикутні фронтони, колонні портики й стримана гармонія.',
+          examples: [2, 5, 6, 8]
+        },
+        {
+          term: 'Палладіанство',
+          period: 'Кінець XVIII ст.',
+          desc: 'Напрям класицизму за принципами італійця Андреа Палладіо: строга геометрія вілли, напівкруглі лоджії та симетричні флігелі.',
+          examples: [1]
+        },
+        {
+          term: 'Ампір',
+          period: 'Перша третина XIX ст.',
+          desc: 'Урочистий пізній етап класицизму з монументальними формами, величними колонадами та античними тріумфальними мотивами.',
+          examples: [3, 7, 11]
+        },
+        {
+          term: 'Романтизм і неоготика',
+          period: 'Перша половина XIX ст.',
+          desc: 'Звернення до середньовічних і східних образів: стрілчасті вікна, зубчасті вежі, асиметрія та поєднання з природним рельєфом.',
+          examples: [10, 12]
+        },
+        {
+          term: 'Пейзажний парк',
+          period: 'Кінець XVIII — XIX ст.',
+          desc: 'Садибний парк «англійського» типу зі звивистими алеями, каскадами ставків, водоспадами, скелями та романтичними альтанками.',
+          examples: [2, 3, 7, 8, 12]
+        }
+      ];
+
+      const QUIZ = [
+        {
+          q: 'Який палац сучасники називали «Подільським Версалем»?',
+          opts: ['Палац Чечелів у Самчиках', 'Палац Потоцьких у Тульчині', 'Палац Грохольських у Вороновиці', 'Палац Орловських у Маліївцях'],
+          ans: 1,
+          exp: 'Палац Потоцьких у Тульчині (арх. Жозеф Лакруа) мав власний театр, галерею та парк «Хороше» і отримав назву «Подільський Версаль».'
+        },
+        {
+          q: 'Хто спроєктував палац гетьмана Кирила Розумовського у Батурині?',
+          opts: ['Франческо Боффо', 'Едвард Блор', 'Чарльз Камерон', 'Павло Дубровський'],
+          ans: 2,
+          exp: 'Шотландський зодчий Чарльз Камерон збудував палац у Батурині (1799–1803) у стилі палладіанського класицизму.'
+        },
+        {
+          q: 'У якому палаці збереглася унікальна Японська зала початку XIX ст.?',
+          opts: ['Палац Чечелів у Самчиках', 'Палац Тарновських у Качанівці', 'Вишнівецький палац', 'Воронцовський палац в Алупці'],
+          ans: 0,
+          exp: 'У заповіднику «Самчики» на Хмельниччині збереглися автентичні Римська, Кругла, Блакитна та Японська зали.'
+        },
+        {
+          q: 'Де у XIX ст. проводив досліди з літальними апаратами Олександр Можайський?',
+          opts: ['У Сокиринцях', 'У Вороновиці', 'У Старому Мерчику', 'У Корсуні-Шевченківському'],
+          ans: 1,
+          exp: 'У палаці Грохольських у Вороновиці (Вінниччина) працював О. Можайський; нині там діє музей історії авіації та космонавтики.'
+        },
+        {
+          q: 'Який палац зазнав значних пошкоджень 8 травня 2022 р. від російського ракетного удару?',
+          opts: ['Воронцовський палац в Алупці', 'Палац К. Розумовського', 'Воронцовський палац в Одесі', 'Палац Шидловських'],
+          ans: 2,
+          exp: '8 травня 2022 р. під час ракетного удару по Одеському порту постраждав Воронцовський палац в Одесі; нині він законсервований.'
+        },
+        {
+          q: 'Який палац поєднує англійську тюдорівську неоготику та неомавританський стиль?',
+          opts: ['Палац Лопухіних-Демидових', 'Вишнівецький палац', 'Палац Орловських у Маліївцях', 'Воронцовський палац в Алупці'],
+          ans: 3,
+          exp: 'Воронцовський палац в Алупці (арх. Едвард Блор) поєднує північний неоготичний фасад і південний неомавританський портал.'
+        }
+      ];
+
+      /* ========================================================================
+         3. СТАН ДОДАТКУ ТА КАМЕРА SVG (PAN & ZOOM)
+         ======================================================================== */
+      const state = {
+        search: '',
+        period: 'all',
+        region: 'all',
+        status: 'all',
+        selectedId: 1,
+        tourMode: false,
+        tourIndex: 0,
+        mobileFiltersOpen: false,
+        // Камера SVG: zoom (1..4.5) та зміщення tx, ty
+        cam: { x: 0, y: 0, k: 1 },
+        animFrame: null,
+        quiz: { i: 0, score: 0, answered: false, chosen: null, done: false }
+      };
+
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      function svgEl(tag, attrs = {}, text = null) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, v);
+        }
+        if (text !== null) el.textContent = text;
+        return el;
+      }
+
+      /* ========================================================================
+         4. ПОБУДОВА АВТОНОМНОЇ SVG-КАРТИ УКРАЇНИ
+         ======================================================================== */
+      function buildBaseMap() {
+        const layerSeas = document.getElementById('layer-seas');
+        const layerGrid = document.getElementById('layer-grid');
+        const layerUkraine = document.getElementById('layer-ukraine');
+        const layerRivers = document.getElementById('layer-rivers');
+        const layerRegions = document.getElementById('layer-regions');
+        const layerCities = document.getElementById('layer-cities');
+        const layerDecor = document.getElementById('layer-decor');
+
+        // 1. Чорне та Азовське моря
+        layerSeas.appendChild(svgEl('path', {
+          d: coordsToPath(SEA_POLYGON, true),
+          fill: 'var(--map-sea)',
+          stroke: 'var(--map-sea-stroke)',
+          'stroke-width': '1'
+        }));
+
+        const [bsX, bsY] = project(31.2, 44.35);
+        layerSeas.appendChild(svgEl('text', {
+          x: bsX, y: bsY,
+          fill: 'var(--map-sea-text)',
+          'font-size': '13',
+          'font-family': 'Georgia, serif',
+          'font-style': 'italic',
+          'letter-spacing': '4',
+          'text-anchor': 'middle',
+          opacity: '0.85'
+        }, 'ЧОРНЕ МОРЕ'));
+
+        const [asX, asY] = project(36.75, 45.95);
+        layerSeas.appendChild(svgEl('text', {
+          x: asX, y: asY,
+          fill: 'var(--map-sea-text)',
+          'font-size': '10.5',
+          'font-family': 'Georgia, serif',
+          'font-style': 'italic',
+          'letter-spacing': '2',
+          'text-anchor': 'middle',
+          opacity: '0.85'
+        }, 'АЗОВСЬКЕ МОРЕ'));
+
+        // 2. Тонка координатна сітка (гратикула)
+        for (let lon = 22; lon <= 40; lon += 2) {
+          const [x1, y1] = project(lon, 53.5);
+          const [x2, y2] = project(lon, 43.2);
+          layerGrid.appendChild(svgEl('line', {
+            x1, y1, x2, y2,
+            stroke: 'var(--map-grid)',
+            'stroke-width': '0.8',
+            'stroke-dasharray': '3,4'
+          }));
+          layerGrid.appendChild(svgEl('text', {
+            x: x1 + 3, y: 18,
+            fill: 'var(--map-region-text)',
+            'font-size': '9.5'
+          }, `${lon}°E`));
+        }
+        for (let lat = 44; lat <= 52; lat += 2) {
+          const [x1, y1] = project(20.5, lat);
+          const [x2, y2] = project(42.0, lat);
+          layerGrid.appendChild(svgEl('line', {
+            x1, y1, x2, y2,
+            stroke: 'var(--map-grid)',
+            'stroke-width': '0.8',
+            'stroke-dasharray': '3,4'
+          }));
+          layerGrid.appendChild(svgEl('text', {
+            x: 10, y: y1 - 4,
+            fill: 'var(--map-region-text)',
+            'font-size': '9.5'
+          }, `${lat}°N`));
+        }
+
+        // 3. Силует України (з АР Крим)
+        layerUkraine.appendChild(svgEl('path', {
+          d: coordsToPath(UKRAINE_BORDER, true),
+          fill: 'var(--map-ukraine-fill)',
+          stroke: 'var(--map-ukraine-stroke)',
+          'stroke-width': '2.2',
+          'stroke-linejoin': 'round',
+          filter: 'url(#ukraineShadow)'
+        }));
+
+        // 4. Основні річки
+        RIVERS.forEach((r) => {
+          layerRivers.appendChild(svgEl('path', {
+            d: coordsToPath(r.coords, false),
+            fill: 'none',
+            stroke: 'var(--map-river)',
+            'stroke-width': String(r.width),
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round',
+            opacity: '0.85'
+          }));
+        });
+
+        // 5. Підписи історичних регіонів
+        REGION_LABELS.forEach((reg) => {
+          const [x, y] = project(reg.lon, reg.lat);
+          layerRegions.appendChild(svgEl('text', {
+            x, y,
+            fill: 'var(--map-region-text)',
+            'font-size': '11.5',
+            'font-weight': '700',
+            'letter-spacing': '2.5',
+            'text-anchor': 'middle',
+            'pointer-events': 'none'
+          }, reg.text));
+        });
+
+        // 6. Міста-орієнтири
+        CITIES.forEach((c) => {
+          const [x, y] = project(c.lon, c.lat);
+          const g = svgEl('g', { 'pointer-events': 'none' });
+          if (c.capital) {
+            g.appendChild(svgEl('circle', {
+              cx: x, cy: y, r: '5',
+              fill: '#102138', stroke: '#fffefc', 'stroke-width': '1.5'
+            }));
+            g.appendChild(svgEl('text', {
+              x: x, y: y + 3.2,
+              fill: '#e8c97a',
+              'font-size': '9',
+              'text-anchor': 'middle'
+            }, '★'));
+          } else {
+            g.appendChild(svgEl('circle', {
+              cx: x, cy: y, r: '3.2',
+              fill: 'var(--map-city-text)', stroke: '#fffefc', 'stroke-width': '1.2'
+            }));
+          }
+          g.appendChild(svgEl('text', {
+            x: x + c.dx, y: y + c.dy,
+            fill: 'var(--map-city-text)',
+            'font-size': c.capital ? '12' : '10.5',
+            'font-weight': c.capital ? '700' : '600'
+          }, c.name));
+          layerCities.appendChild(g);
+        });
+
+        // 7. Декоративна роза вітрів (у правому нижньому кутку) та масштабна лінійка (у лівому нижньому)
+        const rose = svgEl('g', { transform: 'translate(925, 605)', opacity: '0.78', 'pointer-events': 'none' });
+        rose.appendChild(svgEl('circle', { cx: 0, cy: 0, r: 28, fill: 'rgba(255,254,252,0.75)', stroke: '#5b4832', 'stroke-width': '1' }));
+        rose.appendChild(svgEl('polygon', { points: '0,-24 5,-5 0,-8 -5,-5', fill: '#102138' }));
+        rose.appendChild(svgEl('polygon', { points: '0,24 5,5 0,8 -5,5', fill: '#94a3b8' }));
+        rose.appendChild(svgEl('polygon', { points: '24,0 5,5 8,0 5,-5', fill: '#94a3b8' }));
+        rose.appendChild(svgEl('polygon', { points: '-24,0 -5,5 -8,0 -5,-5', fill: '#94a3b8' }));
+        rose.appendChild(svgEl('text', { x: 0, y: -31, 'text-anchor': 'middle', 'font-size': '10', 'font-weight': '700', fill: '#102138' }, 'Пн'));
+        layerDecor.appendChild(rose);
+
+        // Масштабна лінійка (200 км ≈ 122 px при zoom = 1)
+        const scaleG = svgEl('g', { transform: 'translate(26, 636)', 'pointer-events': 'none' });
+        scaleG.appendChild(svgEl('rect', { x: -8, y: -18, width: 144, height: 34, rx: 8, fill: 'rgba(255,254,252,0.82)', stroke: '#dfd3be', 'stroke-width': '1' }));
+        scaleG.appendChild(svgEl('line', { x1: 0, y1: 4, x2: 122, y2: 4, stroke: '#102138', 'stroke-width': '2' }));
+        scaleG.appendChild(svgEl('line', { x1: 0, y1: -1, x2: 0, y2: 9, stroke: '#102138', 'stroke-width': '2' }));
+        scaleG.appendChild(svgEl('line', { x1: 61, y1: 0, x2: 61, y2: 8, stroke: '#102138', 'stroke-width': '1.5' }));
+        scaleG.appendChild(svgEl('line', { x1: 122, y1: -1, x2: 122, y2: 9, stroke: '#102138', 'stroke-width': '2' }));
+        scaleG.appendChild(svgEl('text', { x: 0, y: -5, 'font-size': '9.5', 'font-weight': '700', fill: '#102138' }, '0'));
+        scaleG.appendChild(svgEl('text', { x: 61, y: -5, 'text-anchor': 'middle', 'font-size': '9.5', fill: '#102138' }, '100'));
+        scaleG.appendChild(svgEl('text', { x: 122, y: -5, 'text-anchor': 'end', 'font-size': '9.5', 'font-weight': '700', fill: '#102138' }, '200 км'));
+        layerDecor.appendChild(scaleG);
+      }
+
+      /* ========================================================================
+         5. КАМЕРА SVG: ТРАНСФОРМАЦІЯ, ПЛАВНИЙ ПЕРЕЛІТ, МАСШТАБУВАННЯ МАРКЕРІВ
+         ======================================================================== */
+      function applyCameraTransform() {
+        const cam = document.getElementById('map-camera');
+        cam.setAttribute('transform', `translate(${state.cam.x}, ${state.cam.y}) scale(${state.cam.k})`);
+
+        // Маркери масштабуються охайно (не стають гігантськими при зумі)
+        const invScale = 1 / Math.pow(state.cam.k, 0.72);
+        document.querySelectorAll('#layer-markers .marker-scale-inner').forEach((el) => {
+          el.setAttribute('transform', `scale(${invScale.toFixed(3)})`);
+        });
+      }
+
+      function clampCamera(x, y, k) {
+        const clampedK = Math.max(0.95, Math.min(4.5, k));
+        const maxOffsetX = SVG_W * 0.45 * clampedK;
+        const maxOffsetY = SVG_H * 0.45 * clampedK;
+        const minX = SVG_W - SVG_W * clampedK - maxOffsetX;
+        const maxX = maxOffsetX;
+        const minY = SVG_H - SVG_H * clampedK - maxOffsetY;
+        const maxY = maxOffsetY;
+        return {
+          x: Math.max(minX, Math.min(maxX, x)),
+          y: Math.max(minY, Math.min(maxY, y)),
+          k: clampedK
+        };
+      }
+
+      function animateCameraTo(targetX, targetY, targetK, duration = 520) {
+        if (state.animFrame) cancelAnimationFrame(state.animFrame);
+        const start = { ...state.cam };
+        const end = clampCamera(targetX, targetY, targetK);
+        const t0 = performance.now();
+
+        function step(now) {
+          const t = Math.min(1, (now - t0) / duration);
+          // easeOutCubic
+          const ease = 1 - Math.pow(1 - t, 3);
+          state.cam.x = start.x + (end.x - start.x) * ease;
+          state.cam.y = start.y + (end.y - start.y) * ease;
+          state.cam.k = start.k + (end.k - start.k) * ease;
+          applyCameraTransform();
+          if (t < 1) {
+            state.animFrame = requestAnimationFrame(step);
+          } else {
+            state.animFrame = null;
+          }
+        }
+        state.animFrame = requestAnimationFrame(step);
+      }
+
+      function focusOnPalace(palace, targetZoom = 2.25) {
+        const [px, py] = project(palace.lon, palace.lat);
+        const tx = SVG_W / 2 - px * targetZoom;
+        const ty = SVG_H / 2 - py * targetZoom;
+        animateCameraTo(tx, ty, targetZoom, 580);
+      }
+
+      function resetCamera() {
+        animateCameraTo(0, 0, 1, 480);
+      }
+
+      function zoomAtCenter(factor) {
+        const nextK = Math.max(0.95, Math.min(4.5, state.cam.k * factor));
+        const cx = SVG_W / 2;
+        const cy = SVG_H / 2;
+        const tx = cx - ((cx - state.cam.x) / state.cam.k) * nextK;
+        const ty = cy - ((cy - state.cam.y) / state.cam.k) * nextK;
+        animateCameraTo(tx, ty, nextK, 220);
+      }
+
+      /* ========================================================================
+         6. ФІЛЬТРАЦІЯ ТА РЕНДЕРИНГ МАРКЕРІВ, СПИСКУ, СТАТИСТИКИ Й ЛЕГЕНДИ
+         ======================================================================== */
+      function getFilteredPalaces() {
+        const q = state.search.trim().toLowerCase();
+        return PALACES.filter((p) => {
+          if (state.period !== 'all' && p.period !== state.period) return false;
+          if (state.region !== 'all' && p.region !== state.region) return false;
+          if (state.status !== 'all' && p.status !== state.status) return false;
+          if (q) {
+            const hay = `${p.name} ${p.location} ${p.region} ${p.architect} ${p.style} ${p.years}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderMarkers(filtered) {
+        const container = document.getElementById('layer-markers');
+        container.innerHTML = '';
+        const invScale = 1 / Math.pow(state.cam.k, 0.72);
+
+        // Активний маркер малюємо останнім, щоб він завжди був зверху
+        const sorted = [...filtered].sort((a, b) => (a.id === state.selectedId ? 1 : b.id === state.selectedId ? -1 : 0));
+
+        sorted.forEach((p) => {
+          const [x, y] = project(p.lon, p.lat);
+          const color = STATUS_CONFIG[p.status].color;
+          const isActive = p.id === state.selectedId;
+
+          const g = svgEl('g', {
+            class: 'palace-marker',
+            transform: `translate(${x}, ${y})`,
+            tabindex: '0',
+            role: 'button',
+            'aria-label': `${p.name}, ${p.location}`
+          });
+
+          const inner = svgEl('g', {
+            class: 'marker-scale-inner',
+            transform: `scale(${invScale.toFixed(3)})`
+          });
+
+          if (isActive) {
+            inner.appendChild(svgEl('circle', {
+              cx: 0, cy: 0, r: 12,
+              fill: color,
+              class: 'marker-pulse-ring'
+            }));
+          }
+
+          inner.appendChild(svgEl('circle', {
+            cx: 0, cy: 0,
+            r: isActive ? 12.5 : 9.5,
+            fill: color,
+            stroke: isActive ? '#fef08a' : '#fffefc',
+            'stroke-width': isActive ? '3' : '2.2'
+          }));
+
+          inner.appendChild(svgEl('text', {
+            x: 0, y: 3.6,
+            fill: '#ffffff',
+            'font-size': isActive ? '10.5' : '9',
+            'font-weight': '700',
+            'text-anchor': 'middle',
+            'pointer-events': 'none'
+          }, String(p.id)));
+
+          g.appendChild(inner);
+
+          // Hover tooltip
+          g.addEventListener('mouseenter', () => showTooltip(p, x, y));
+          g.addEventListener('mouseleave', hideTooltip);
+          g.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (state.tourMode) {
+              const idx = PALACES.findIndex((item) => item.id === p.id);
+              if (idx !== -1) state.tourIndex = idx;
+              updateTourBar();
+            }
+            selectPalace(p.id, true);
+          });
+          g.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              selectPalace(p.id, true);
+            }
+          });
+
+          container.appendChild(g);
+        });
+      }
+
+      function showTooltip(palace, svgX, svgY) {
+        const tooltip = document.getElementById('map-tooltip');
+        const viewport = document.getElementById('map-viewport');
+        const svg = document.getElementById('ukraine-svg');
+        const rect = svg.getBoundingClientRect();
+        const vpRect = viewport.getBoundingClientRect();
+
+        // Перерахунок SVG-координат із урахуванням поточної камери у пікселі viewport
+        const scale = Math.min(rect.width / SVG_W, rect.height / SVG_H);
+        const offsetX = (rect.width - SVG_W * scale) / 2;
+        const offsetY = (rect.height - SVG_H * scale) / 2;
+
+        const screenX = offsetX + (svgX * state.cam.k + state.cam.x) * scale;
+        const screenY = offsetY + (svgY * state.cam.k + state.cam.y) * scale;
+
+        document.getElementById('tooltip-title').textContent = `${palace.id}. ${palace.name}`;
+        document.getElementById('tooltip-sub').textContent = `${palace.years} • ${palace.location}`;
+
+        tooltip.style.left = `${Math.max(110, Math.min(vpRect.width - 110, screenX))}px`;
+        tooltip.style.top = `${Math.max(58, screenY - 12)}px`;
+        tooltip.classList.add('visible');
+      }
+
+      function hideTooltip() {
+        document.getElementById('map-tooltip').classList.remove('visible');
+      }
+
+      function renderStatusChips() {
+        const container = document.getElementById('status-chips');
+        let html = `<button type="button" class="chip ${state.status === 'all' ? 'active' : ''}" data-status="all">Усі (${PALACES.length})</button>`;
+        STATUS_ORDER.forEach((st) => {
+          const color = STATUS_CONFIG[st].color;
+          const active = state.status === st ? 'active' : '';
+          html += `
+            <button type="button" class="chip ${active}" data-status="${st}">
+              <span class="chip-dot" style="background:${color};"></span>
+              <span>${st}</span>
+            </button>
+          `;
+        });
+        container.innerHTML = html;
+        container.querySelectorAll('button[data-status]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const val = btn.getAttribute('data-status');
+            state.status = state.status === val && val !== 'all' ? 'all' : val;
+            if (state.tourMode) stopTour(false);
+            renderAll();
+          });
+        });
+      }
+
+      function renderLegend() {
+        const container = document.getElementById('map-legend');
+        let html = '<span class="legend-title">Статус:</span>';
+        STATUS_ORDER.forEach((st) => {
+          const color = STATUS_CONFIG[st].color;
+          const count = PALACES.filter((p) => p.status === st).length;
+          const active = state.status === st ? 'active' : '';
+          html += `
+            <button type="button" class="legend-item ${active}" data-legend="${st}">
+              <span class="chip-dot" style="background:${color};"></span>
+              <span>${st}</span>
+              <span class="legend-count">${count}</span>
+            </button>
+          `;
+        });
+        container.innerHTML = html;
+        container.querySelectorAll('button[data-legend]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const val = btn.getAttribute('data-legend');
+            state.status = state.status === val ? 'all' : val;
+            if (state.tourMode) stopTour(false);
+            renderAll();
+          });
+        });
+      }
+
+      function renderStatsBar(filtered) {
+        const bar = document.getElementById('stats-bar');
+        document.getElementById('results-counter').textContent = `Показано ${filtered.length} із ${PALACES.length}`;
+        document.getElementById('list-count').textContent = `${filtered.length} об’єктів`;
+
+        let activeCount = 0;
+        if (state.search.trim()) activeCount++;
+        if (state.period !== 'all') activeCount++;
+        if (state.region !== 'all') activeCount++;
+        if (state.status !== 'all') activeCount++;
+
+        document.getElementById('active-filter-count').textContent = activeCount;
+        document.getElementById('btn-reset-filters').disabled = activeCount === 0;
+        document.getElementById('search-clear').classList.toggle('visible', state.search.trim().length > 0);
+
+        if (!filtered.length) {
+          bar.innerHTML = '';
+          return;
+        }
+        let html = '';
+        STATUS_ORDER.forEach((st) => {
+          const cnt = filtered.filter((p) => p.status === st).length;
+          if (cnt > 0) {
+            const pct = (cnt / filtered.length) * 100;
+            html += `<button type="button" class="stats-seg" data-seg="${st}" style="width:${pct}%;background:${STATUS_CONFIG[st].color};" title="${st}: ${cnt}"></button>`;
+          }
+        });
+        bar.innerHTML = html;
+        bar.querySelectorAll('button[data-seg]').forEach((seg) => {
+          seg.addEventListener('click', () => {
+            const val = seg.getAttribute('data-seg');
+            state.status = state.status === val ? 'all' : val;
+            if (state.tourMode) stopTour(false);
+            renderAll();
+          });
+        });
+      }
+
+      function renderList(filtered) {
+        const list = document.getElementById('palace-list');
+        if (!filtered.length) {
+          list.innerHTML = '<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:13px;">За обраними фільтрами палаців не знайдено.</div>';
+          return;
+        }
+        list.innerHTML = filtered.map((p) => {
+          const active = p.id === state.selectedId ? 'active' : '';
+          const color = STATUS_CONFIG[p.status].color;
+          return `
+            <button type="button" class="palace-item ${active}" data-id="${p.id}">
+              <div>
+                <h4 class="palace-item-title">${p.id}. ${p.name}</h4>
+                <div class="palace-item-sub">${p.years} • ${p.location}</div>
+              </div>
+              <span class="palace-item-dot" style="background:${color};"></span>
+            </button>
+          `;
+        }).join('');
+
+        list.querySelectorAll('button[data-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = Number(btn.getAttribute('data-id'));
+            if (state.tourMode) {
+              const idx = PALACES.findIndex((p) => p.id === id);
+              if (idx !== -1) state.tourIndex = idx;
+              updateTourBar();
+            }
+            selectPalace(id, true);
+          });
+        });
+      }
+
+      function renderDetail(palace) {
+        document.getElementById('detail-index').textContent = `№${palace.id} із ${PALACES.length}`;
+        document.getElementById('detail-region').textContent = palace.region;
+        document.getElementById('detail-name').textContent = palace.name;
+        document.getElementById('detail-location').querySelector('span').textContent = palace.location;
+
+        const statusEl = document.getElementById('detail-status');
+        statusEl.textContent = palace.status;
+        statusEl.style.backgroundColor = STATUS_CONFIG[palace.status].color;
+
+        document.getElementById('detail-period').textContent = palace.period;
+        document.getElementById('detail-years').textContent = palace.years;
+        document.getElementById('detail-style').textContent = palace.style;
+        document.getElementById('detail-architect').textContent = palace.architect;
+        document.getElementById('detail-origin').textContent = palace.origin;
+        document.getElementById('detail-current').textContent = palace.currentState;
+      }
+
+      function selectPalace(id, focusMap = true) {
+        const palace = PALACES.find((p) => p.id === id);
+        if (!palace) return;
+        state.selectedId = id;
+        renderDetail(palace);
+        const filtered = getFilteredPalaces();
+        renderMarkers(filtered);
+        renderList(filtered);
+        if (focusMap) {
+          focusOnPalace(palace, state.tourMode ? 2.4 : 2.15);
+        }
+      }
+
+      function renderAll() {
+        const filtered = getFilteredPalaces();
+        renderStatusChips();
+        renderLegend();
+        renderStatsBar(filtered);
+        renderMarkers(filtered);
+        renderList(filtered);
+      }
+
+      function resetAllFilters() {
+        state.search = '';
+        state.period = 'all';
+        state.region = 'all';
+        state.status = 'all';
+        document.getElementById('search-input').value = '';
+        document.getElementById('filter-period').value = 'all';
+        document.getElementById('filter-region').value = 'all';
+        renderAll();
+      }
+
+      /* ========================================================================
+         7. РЕЖИМ «ЕКСКУРСІЯ ДЛЯ ЗАХИСТУ»
+         ======================================================================== */
+      function startTour() {
+        resetAllFilters();
+        state.tourMode = true;
+        state.tourIndex = 0;
+
+        const btn = document.getElementById('btn-tour');
+        btn.classList.remove('btn-gold');
+        btn.classList.add('btn-danger');
+        btn.textContent = '■ Зупинити екскурсію';
+
+        document.getElementById('tour-bar').classList.add('is-open');
+        updateTourBar();
+        selectPalace(PALACES[0].id, true);
+      }
+
+      function stopTour(resetView = true) {
+        state.tourMode = false;
+        const btn = document.getElementById('btn-tour');
+        btn.classList.add('btn-gold');
+        btn.classList.remove('btn-danger');
+        btn.textContent = '▶ Екскурсія для захисту';
+
+        document.getElementById('tour-bar').classList.remove('is-open');
+        if (resetView) resetCamera();
+      }
+
+      function updateTourBar() {
+        const p = PALACES[state.tourIndex];
+        const step = state.tourIndex + 1;
+        document.getElementById('tour-counter').textContent = `${step} / ${PALACES.length}`;
+        document.getElementById('tour-name').textContent = p.name;
+        document.getElementById('tour-fill').style.width = `${(step / PALACES.length) * 100}%`;
+        document.getElementById('tour-prev').disabled = state.tourIndex === 0;
+        document.getElementById('tour-next').disabled = state.tourIndex === PALACES.length - 1;
+      }
+
+      /* ========================================================================
+         8. СЛОВНИЧОК СТИЛІВ ТА МІНІ-ВІКТОРИНА
+         ======================================================================== */
+      function renderGlossary() {
+        const body = document.getElementById('glossary-body');
+        body.innerHTML = GLOSSARY.map((g) => {
+          const btns = g.examples.map((id) => {
+            const p = PALACES.find((x) => x.id === id);
+            return p ? `<button type="button" class="glossary-jump" data-jump="${p.id}">${p.name} ↗</button>` : '';
+          }).join('');
+          return `
+            <div class="glossary-card">
+              <div class="glossary-top">
+                <h3 class="glossary-term">${g.term}</h3>
+                <span class="glossary-period">${g.period}</span>
+              </div>
+              <p style="margin:0;font-size:13.5px;color:var(--text-main);">${g.desc}</p>
+              <div class="glossary-examples">${btns}</div>
+            </div>
+          `;
+        }).join('');
+
+        body.querySelectorAll('button[data-jump]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = Number(btn.getAttribute('data-jump'));
+            closeModal('modal-glossary');
+            if (!getFilteredPalaces().some((p) => p.id === id)) resetAllFilters();
+            selectPalace(id, true);
+          });
+        });
+      }
+
+      function resetQuiz() {
+        state.quiz = { i: 0, score: 0, answered: false, chosen: null, done: false };
+        renderQuiz();
+      }
+
+      function renderQuiz() {
+        const body = document.getElementById('quiz-body');
+        const q = state.quiz;
+
+        if (q.done) {
+          const grade = Math.max(2, q.score * 2);
+          body.innerHTML = `
+            <div style="text-align:center;padding:12px 6px;">
+              <h3 style="font-family:var(--font-serif);font-size:28px;margin:0;color:var(--navy-900);">${q.score} із ${QUIZ.length} правильних</h3>
+              <p style="font-size:15px;font-weight:700;color:var(--ochre-500);margin:8px 0;">Орієнтовна шкільна оцінка: ${grade} балів</p>
+              <p style="font-size:13.5px;color:var(--text-muted);margin:0 0 18px;">
+                ${q.score >= 5 ? 'Чудовий результат! Проєкт готовий до захисту на відмінно.' : 'Перегляньте картки палаців на карті та спробуйте ще раз.'}
+              </p>
+              <div style="display:flex;justify-content:center;gap:10px;">
+                <button id="quiz-restart" type="button" class="btn btn-gold">Пройти ще раз</button>
+                <button type="button" class="btn btn-navy" data-close="modal-quiz">До карти</button>
+              </div>
+            </div>
+          `;
+          document.getElementById('quiz-restart').addEventListener('click', resetQuiz);
+          body.querySelector('[data-close="modal-quiz"]').addEventListener('click', () => closeModal('modal-quiz'));
+          return;
+        }
+
+        const item = QUIZ[q.i];
+        body.innerHTML = `
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--text-muted);">
+            <span>Запитання ${q.i + 1} із ${QUIZ.length}</span>
+            <span>Правильних: ${q.score}</span>
+          </div>
+          <h3 style="font-family:var(--font-serif);font-size:18px;margin:0;color:var(--navy-900);">${item.q}</h3>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${item.opts.map((opt, idx) => {
+              let cls = '';
+              if (q.answered) {
+                if (idx === item.ans) cls = 'correct';
+                else if (idx === q.chosen) cls = 'wrong';
+              }
+              return `
+                <button type="button" class="quiz-option ${cls}" data-opt="${idx}" ${q.answered ? 'disabled' : ''}>
+                  <span class="quiz-letter">${String.fromCharCode(1040 + idx)}</span>
+                  <span>${opt}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+          ${q.answered ? `
+            <div class="quiz-explain">
+              <strong>${q.chosen === item.ans ? 'Правильно!' : 'Не зовсім точно.'}</strong> ${item.exp}
+            </div>
+            <div style="display:flex;justify-content:flex-end;">
+              <button id="quiz-next" type="button" class="btn btn-navy">
+                ${q.i + 1 < QUIZ.length ? 'Наступне запитання →' : 'Показати результат'}
+              </button>
+            </div>
+          ` : ''}
+        `;
+
+        if (!q.answered) {
+          body.querySelectorAll('button[data-opt]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const idx = Number(btn.getAttribute('data-opt'));
+              q.chosen = idx;
+              q.answered = true;
+              if (idx === item.ans) q.score++;
+              renderQuiz();
+            });
+          });
+        } else {
+          document.getElementById('quiz-next').addEventListener('click', () => {
+            if (q.i + 1 < QUIZ.length) {
+              q.i++;
+              q.answered = false;
+              q.chosen = null;
+            } else {
+              q.done = true;
+            }
+            renderQuiz();
+          });
+        }
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.add('is-open');
+      }
+      function closeModal(id) {
+        document.getElementById(id).classList.remove('is-open');
+      }
+
+      /* ========================================================================
+         9. ІНТЕРАКТИВНІСТЬ PAN & ZOOM (МИША, КОЛІЩАТКО, СЕНСОРНИЙ ЕКРАН)
+         ======================================================================== */
+      function initPanZoom() {
+        const vp = document.getElementById('map-viewport');
+        const svg = document.getElementById('ukraine-svg');
+        let dragging = false;
+        let startClient = { x: 0, y: 0 };
+        let startCam = { x: 0, y: 0 };
+
+        function getSvgScale() {
+          const r = svg.getBoundingClientRect();
+          return Math.min(r.width / SVG_W, r.height / SVG_H) || 1;
+        }
+
+        // Коліщатко миші
+        vp.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.18 : 0.85;
+          const r = svg.getBoundingClientRect();
+          const s = getSvgScale();
+          const offX = (r.width - SVG_W * s) / 2;
+          const offY = (r.height - SVG_H * s) / 2;
+          const mx = (e.clientX - r.left - offX) / s;
+          const my = (e.clientY - r.top - offY) / s;
+
+          const nextK = Math.max(0.95, Math.min(4.5, state.cam.k * factor));
+          const tx = mx - ((mx - state.cam.x) / state.cam.k) * nextK;
+          const ty = my - ((my - state.cam.y) / state.cam.k) * nextK;
+          state.cam = clampCamera(tx, ty, nextK);
+          applyCameraTransform();
+          hideTooltip();
+        }, { passive: false });
+
+        // Перетягування мишею та пальцем (Pointer Events)
+        vp.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('.palace-marker')) return;
+          dragging = true;
+          vp.classList.add('is-dragging');
+          vp.setPointerCapture(e.pointerId);
+          startClient = { x: e.clientX, y: e.clientY };
+          startCam = { x: state.cam.x, y: state.cam.y };
+          if (state.animFrame) cancelAnimationFrame(state.animFrame);
+        });
+
+        vp.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const s = getSvgScale();
+          const dx = (e.clientX - startClient.x) / s;
+          const dy = (e.clientY - startClient.y) / s;
+          state.cam = clampCamera(startCam.x + dx, startCam.y + dy, state.cam.k);
+          applyCameraTransform();
+          hideTooltip();
+        });
+
+        function stopDrag() {
+          dragging = false;
+          vp.classList.remove('is-dragging');
+        }
+        vp.addEventListener('pointerup', stopDrag);
+        vp.addEventListener('pointercancel', stopDrag);
+      }
+
+      /* ========================================================================
+         10. ПРИВ’ЯЗКА ПОДІЙ ТА ЗАПУСК
+         ======================================================================== */
+      function bindEvents() {
+        const searchInput = document.getElementById('search-input');
+        searchInput.addEventListener('input', (e) => {
+          state.search = e.target.value;
+          if (state.tourMode) stopTour(false);
+          renderAll();
+        });
+        document.getElementById('search-clear').addEventListener('click', () => {
+          state.search = '';
+          searchInput.value = '';
+          renderAll();
+        });
+        document.getElementById('filter-period').addEventListener('change', (e) => {
+          state.period = e.target.value;
+          if (state.tourMode) stopTour(false);
+          renderAll();
+        });
+        document.getElementById('filter-region').addEventListener('change', (e) => {
+          state.region = e.target.value;
+          if (state.tourMode) stopTour(false);
+          renderAll();
+        });
+        document.getElementById('btn-reset-filters').addEventListener('click', resetAllFilters);
+
+        // Мобільний розкладний блок фільтрів
+        document.getElementById('mobile-filter-toggle').addEventListener('click', () => {
+          state.mobileFiltersOpen = !state.mobileFiltersOpen;
+          document.getElementById('filters-body').classList.toggle('is-open', state.mobileFiltersOpen);
+          document.getElementById('mobile-filter-toggle').setAttribute('aria-expanded', String(state.mobileFiltersOpen));
+          document.getElementById('mobile-filter-arrow').textContent = state.mobileFiltersOpen ? '▲' : '▼';
+        });
+
+        // Кнопки карти
+        document.getElementById('btn-zoom-in').addEventListener('click', () => zoomAtCenter(1.32));
+        document.getElementById('btn-zoom-out').addEventListener('click', () => zoomAtCenter(0.76));
+        document.getElementById('btn-reset-view').addEventListener('click', resetCamera);
+
+        // Перемикач теми карти (Атлас / Контрастний)
+        const mapCard = document.getElementById('map-card');
+        const btnAtlas = document.getElementById('btn-theme-atlas');
+        const btnContrast = document.getElementById('btn-theme-contrast');
+        btnAtlas.addEventListener('click', () => {
+          mapCard.classList.remove('map-contrast');
+          btnAtlas.classList.add('active');
+          btnContrast.classList.remove('active');
+        });
+        btnContrast.addEventListener('click', () => {
+          mapCard.classList.add('map-contrast');
+          btnContrast.classList.add('active');
+          btnAtlas.classList.remove('active');
+        });
+
+        // Навігація Попередній / Наступний у картці
+        function stepPalace(dir) {
+          const list = state.tourMode ? PALACES : getFilteredPalaces();
+          if (!list.length) return;
+          const idx = list.findIndex((p) => p.id === state.selectedId);
+          const next = list[(idx === -1 ? 0 : idx + dir + list.length) % list.length];
+          if (state.tourMode) {
+            state.tourIndex = PALACES.findIndex((p) => p.id === next.id);
+            updateTourBar();
+          }
+          selectPalace(next.id, true);
+        }
+        document.getElementById('detail-prev').addEventListener('click', () => stepPalace(-1));
+        document.getElementById('detail-next').addEventListener('click', () => stepPalace(1));
+
+        // Екскурсія
+        document.getElementById('btn-tour').addEventListener('click', () => {
+          if (state.tourMode) stopTour(true);
+          else startTour();
+        });
+        document.getElementById('tour-exit').addEventListener('click', () => stopTour(true));
+        document.getElementById('tour-prev').addEventListener('click', () => {
+          if (state.tourIndex > 0) {
+            state.tourIndex--;
+            updateTourBar();
+            selectPalace(PALACES[state.tourIndex].id, true);
+          }
+        });
+        document.getElementById('tour-next').addEventListener('click', () => {
+          if (state.tourIndex < PALACES.length - 1) {
+            state.tourIndex++;
+            updateTourBar();
+            selectPalace(PALACES[state.tourIndex].id, true);
+          }
+        });
+
+        // Модальні вікна
+        document.getElementById('btn-glossary').addEventListener('click', () => openModal('modal-glossary'));
+        document.getElementById('btn-quiz').addEventListener('click', () => {
+          renderQuiz();
+          openModal('modal-quiz');
+        });
+        document.querySelectorAll('[data-close]').forEach((btn) => {
+          btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close')));
+        });
+        ['modal-glossary', 'modal-quiz'].forEach((id) => {
+          const el = document.getElementById(id);
+          el.addEventListener('click', (e) => {
+            if (e.target === el) closeModal(id);
+          });
+        });
+
+        // Клавіатура: Escape, ← / →
+        document.addEventListener('keydown', (e) => {
+          const gOpen = document.getElementById('modal-glossary').classList.contains('is-open');
+          const qOpen = document.getElementById('modal-quiz').classList.contains('is-open');
+          if (e.key === 'Escape') {
+            if (gOpen) closeModal('modal-glossary');
+            if (qOpen) closeModal('modal-quiz');
+            return;
+          }
+          if (gOpen || qOpen) return;
+          if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+          if (state.tourMode) {
+            if (e.key === 'ArrowRight' && state.tourIndex < PALACES.length - 1) {
+              state.tourIndex++;
+              updateTourBar();
+              selectPalace(PALACES[state.tourIndex].id, true);
+            } else if (e.key === 'ArrowLeft' && state.tourIndex > 0) {
+              state.tourIndex--;
+              updateTourBar();
+              selectPalace(PALACES[state.tourIndex].id, true);
+            }
+          }
+        });
+      }
+
+      // Ініціалізація при завантаженні сторінки
+      buildBaseMap();
+      renderGlossary();
+      initPanZoom();
+      bindEvents();
+      renderAll();
+      selectPalace(1, false);
+    })();
+  </script>
+</body>
+</html>
